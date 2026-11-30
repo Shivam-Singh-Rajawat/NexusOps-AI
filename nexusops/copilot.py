@@ -6,6 +6,7 @@ from pathlib import Path
 from .baseline import rank_metrics
 from .retrieval import hybrid_search,validate_diagnosis
 from .local_llm import Ollama
+from .llamacpp import LlamaCpp
 
 def investigate(rows,cutoff,client,k=5):
     ranks=rank_metrics(rows,cutoff)
@@ -22,10 +23,10 @@ def investigate(rows,cutoff,client,k=5):
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("csv",type=Path); p.add_argument("--cutoff",type=float,required=True)
-    p.add_argument("--out",type=Path); args=p.parse_args()
+    p.add_argument("--out",type=Path); p.add_argument("--backend",choices=["ollama","llama"],default="ollama"); args=p.parse_args()
     with args.csv.open(encoding="utf-8-sig",newline="") as f:
         rows=list(csv.DictReader(f))
-    result=investigate(rows,args.cutoff,Ollama())
+    result=investigate(rows,args.cutoff,LlamaCpp() if args.backend=="llama" else Ollama())
     output=json.dumps(result,indent=2)
     if args.out:
         args.out.parent.mkdir(parents=True,exist_ok=True)
@@ -34,4 +35,5 @@ def main():
 
 if __name__=="__main__":
     main()
+
 

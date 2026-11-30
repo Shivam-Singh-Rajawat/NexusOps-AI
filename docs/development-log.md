@@ -16,3 +16,11 @@
 Implemented BM25+dense reciprocal-rank fusion, evidence time filtering, citation-ID and service validation, loopback Ollama adapter, read-only telemetry store, in-memory temporal graph, graph-aware retrieval heuristic, MCP server and bounded LangGraph workflow. Unit tests use controlled embeddings/model outputs where appropriate; live model and MCP tests need the dependency and model installations. Citation existence checking is not entailment or causal verification. The graph test uses synthetic topology, not RCAEval trace-derived topology. The heuristic is not a trained TAGR module. No cloud inference or paid API.
 Local setup: scripts/continue-local.ps1 ; transcript: runs/local-setup.log. Ollama installer HEAD request returned HTTP 200, content length 1953925384 bytes. Installation was not yet verified when this entry was written. A 20-minute bounded wait for each install is used; if it times out, rerun after the installer completes. The setup script performs tests, MCP protocol smoke test, and local model downloads before attempting the real sample diagnosis.
 
+
+## Dashboard and portable-model update
+- Added SQLite incident history, rule-based TAGR graph-versus-hybrid routing, and local read-only dashboard at 127.0.0.1:8765.
+- Actual dashboard API processed case-001 from RCAEval and saved one local record. Leading statistical hypothesis: cartservice. This is not new generalization evidence.
+- 24 tests passed, including real HTTP dashboard and persistence tests; MCP stdio integration passed. Added one adapter protocol-fixture test (tested after implementation, not a red-green cycle).
+- Initial public GitHub push succeeded after moving the CI workflow to a docs template because OAuth lacks workflow scope.
+- Stalled Ollama installer was stopped; pinned portable CPU runtime and model downloads launched. Live model smoke test not yet verified.
+

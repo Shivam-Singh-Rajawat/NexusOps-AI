@@ -74,7 +74,7 @@ The cutoff is the investigation reference timestamp, not an automatically detect
 | Hit@1 | 100% |
 | Hit@3 | 100% |
 | Mean reciprocal rank | 1.000 |
-| Automated tests | 19 passing |
+| Automated tests | 25 passing |
 | MCP protocol smoke test | Passed |
 
 The development subset uses known fault-injection timestamps. These preliminary scores are not held-out generalization results. The statistical baseline does not establish causal proof. See [development log](docs/development-log.md) for methodology and limitations.
@@ -85,7 +85,7 @@ Python · LangGraph · MCP · BM25 · dense-vector retrieval · temporal knowled
 
 ## Current release status
 
-The CPU diagnostic CLI, benchmark pipeline, graph and retrieval modules, LangGraph workflow (tested with controlled model responses), and MCP telemetry tools are working. Live Qwen inference and dense embedding integration require a completed local Ollama installation and live validation.
+The CPU diagnostic CLI, benchmark pipeline, graph and retrieval modules, LangGraph workflow (tested with controlled model responses), and MCP telemetry tools are working. Live Qwen inference and dense embedding integration require a completed local model setup and live validation.
 
 Planned work: learned TAGR retrieval routing, trace-derived topology, persistent memory, independent A2A agents, sandbox-only remediation, a web dashboard and larger held-out benchmark evaluation.
 
@@ -97,4 +97,32 @@ NexusOps is a research prototype, not a production incident-response or autonomo
 - Dataset: https://huggingface.co/datasets/phamquiluan/RCAEval
 - AIOpsLab: https://github.com/microsoft/AIOpsLab
 - Model Context Protocol: https://modelcontextprotocol.io/
+
+
+## Local application dashboard
+
+After preparing the benchmark cases, launch the local diagnostic workspace:
+
+```bash
+python -m nexusops.dashboard --port 8765
+```
+
+Open http://127.0.0.1:8765 in your browser. Select a real anonymized telemetry case, investigate it, inspect the anomaly rankings, and revisit saved incident records. SQLite stores the local investigation history in runs/incidents.sqlite. The web application is bound to loopback, not the public internet; it exposes no benchmark labels or remediation commands. The dashboard currently runs the statistical engine, independently of the optional LLM.
+
+## Optional zero-cost CPU models
+
+Windows users can use the portable llama.cpp backend rather than installing Ollama. It downloads a pinned CPU runtime, Qwen2.5-0.5B-Instruct Q4_K_M, and Nomic Embed Text v1.5 Q4_K_M into the ignored models/ directory, checking exact SHA-256 values before use.
+
+```powershell
+powershell -NoProfile -File scripts/setup-portable-models.ps1
+```
+
+This is an optional setup path. The local HTTP adapter is tested against a controlled protocol fixture; real model inference still needs successful downloads and live validation. No paid endpoint is used. The small model is a hardware-friendly starting point, not an accuracy claim.
+
+## Development status
+
+The current implementation includes a persistent SQLite incident store, temporal graph retrieval, a rule-based TAGR routing baseline, local browser dashboard, and actual MCP stdio tool discovery/calls. Learned TAGR, trace-derived real topology, A2A, verified self-healing and large held-out evaluation remain future work.
+
+The GitHub Actions configuration is preserved in docs/github-actions-tests.yml as a template, not an active workflow. The current GitHub authorization lacks workflow scope.
+
 
