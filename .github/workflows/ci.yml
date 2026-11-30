@@ -1,0 +1,29 @@
+name: NexusOps verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      live_models:
+        description: Download pinned models and run full protected deployment smoke
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-lock.txt
+      - run: python -m pip check
+      - run: python -m compileall -q nexusops
+      - run: python -m unittest discover -s tests -v
+      - run: python -m nexusops.mcp_smoke
+      - name: Live model deployment smoke
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.live_models }}
+        run: python -m nexusops.deploy --prepare --smoke
