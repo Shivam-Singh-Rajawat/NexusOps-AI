@@ -25,6 +25,9 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
             self.send_header("Cache-Control","no-store")
             if cookie: self.send_header("Set-Cookie",cookie)
             self.send_header("X-Content-Type-Options","nosniff")
+            self.send_header("Referrer-Policy","no-referrer")
+            self.send_header("X-Frame-Options","DENY")
+            self.send_header("Permissions-Policy","camera=(), microphone=(), geolocation=()")
             self.send_header("Content-Security-Policy","default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
@@ -74,6 +77,8 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
             path=urlsplit(self.path).path
             if path in {"/","/index.html","/dashboard","/dashboard/"}:
                 self._send(200,html if self._signed_in() else login_html,"text/html; charset=utf-8")
+            elif path=="/healthz":
+                self._json(200,{"status":"ok"})
             elif path=="/favicon.ico":
                 self._send(204,b"","image/x-icon")
             elif path=="/login":
@@ -152,12 +157,13 @@ def main():
     p.add_argument("--auth-db",type=Path,default=Path("runs/auth.sqlite"))
     p.add_argument("--topology",type=Path,help="Explicit observed service dependency edges in JSON")
     p.add_argument("--a2a-token-file",type=Path)
+    p.add_argument("--verifier-port",type=int,default=8771)
     p.add_argument("--router",type=Path)
     args=p.parse_args()
     verifier=None
     if args.a2a_token_file:
         from .a2a_verify import A2AVerifier
-        verifier=A2AVerifier(8771,args.a2a_token_file.read_text(encoding="utf8").strip())
+        verifier=A2AVerifier(args.verifier_port,args.a2a_token_file.read_text(encoding="utf8").strip())
     router=json.loads(args.router.read_text(encoding="utf8"))["model"] if args.router else None
     from .temporal_graph import TemporalGraph
     topology=TemporalGraph(json.loads(args.topology.read_text(encoding="utf-8"))) if args.topology else None

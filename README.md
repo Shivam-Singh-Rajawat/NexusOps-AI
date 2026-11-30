@@ -74,7 +74,7 @@ The cutoff is the investigation reference timestamp, not an automatically detect
 | Hit@1 | 100% |
 | Hit@3 | 100% |
 | Mean reciprocal rank | 1.000 |
-| Automated tests | 47 passing |
+| Automated tests | 49 passing |
 | MCP protocol smoke test | Passed |
 
 The development subset uses known fault-injection timestamps. These preliminary scores are not held-out generalization results. The statistical baseline does not establish causal proof. See [development log](docs/development-log.md) for methodology and limitations.
@@ -87,7 +87,7 @@ Python · LangGraph · MCP · BM25 · dense-vector retrieval · temporal knowled
 
 The CPU diagnostic CLI, benchmark pipeline, graph and retrieval modules, LangGraph workflow (tested with controlled model responses), and MCP telemetry tools are working. Live Qwen and Nomic inference have been verified; diagnostic reliability is still experimental.
 
-Planned work: learned TAGR retrieval routing, trace-derived topology, verified reusable memory, independent A2A agents, sandbox-only remediation, and larger held-out benchmark evaluation.
+Implemented: trace-derived topology, optional fitted TAGR router, operator-reviewed historical retrieval, synchronous A2A verifier and disposable worker recovery lab. Research limitations: the learned router underperforms graph retrieval, the small LLM underperforms the statistical baseline, and full A2A conformance and public production deployment are not verified.
 
 NexusOps is a research prototype, not a production incident-response or autonomous repair system. It does not modify external infrastructure. No private telemetry, datasets, model weights or credentials are included in this repository.
 
@@ -162,3 +162,7 @@ Local Qwen and Nomic inference, a separately running read-only A2A verifier, tra
 ### Expanded evaluation and recovery lab
 
 The evidence engine now preserves the strongest measured anomaly, retrieves upstream and downstream trace evidence, and integrates operator-reviewed historical context. A disposable loopback HTTP worker lab demonstrates health-checked replacement and rollback. The diverse repetition-held-out evaluation covers 15 cases across five services: local AI Hit@1 80%, statistical baseline 93.3%, graph retrieval MRR 0.967. The learned router was fitted but did not beat the rule-based graph path; it is not the default. See [evaluation and recovery notes](docs/diverse-evaluation.md).
+
+## One-command Windows deployment
+
+Run `Start-NexusOps.cmd` on Windows x64 with Python 3.12 and the official Microsoft Visual C++ x64 runtime installed. It prepares missing pinned assets, starts four authenticated/loopback-only services and monitors their health. Open http://127.0.0.1:8765/ after the readiness message. See [deployment guide](docs/deployment.md) for isolated smoke tests, ports, backups and security limits. The live deployment smoke passed with real GraphRAG and A2A verification. No public hosting or cloud billing is configured.

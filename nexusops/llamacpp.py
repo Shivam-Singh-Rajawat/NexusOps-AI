@@ -1,16 +1,23 @@
 """Local llama.cpp inference and Nomic dense embeddings via loopback HTTP."""
 import json
-from urllib.request import Request,urlopen
+import os
+from pathlib import Path
+from urllib.request import Request,build_opener,ProxyHandler
 
 class LlamaCpp:
     model="Qwen2.5-0.5B-Instruct-Q4_K_M"
     embedding_model="nomic-embed-text-v1.5-Q4_K_M"
-    def __init__(self,chat_port=8766,embedding_port=8767):
-        self.chat_port=chat_port
-        self.embedding_port=embedding_port
+    def __init__(self,chat_port=None,embedding_port=None):
+        self.chat_port=int(os.environ.get("NEXUSOPS_CHAT_PORT","8766")) if chat_port is None else chat_port
+        self.embedding_port=int(os.environ.get("NEXUSOPS_EMBED_PORT","8767")) if embedding_port is None else embedding_port
+        key_file=os.environ.get("NEXUSOPS_MODEL_KEY_FILE")
+        self.key=Path(key_file).read_text(encoding="utf8").strip() if key_file else None
+        if key_file and not self.key:raise ValueError("Empty model key file")
     def _post(self,port,path,body):
-        req=Request(f"http://127.0.0.1:{port}"+path,data=json.dumps(body).encode(),headers={"Content-Type":"application/json"})
-        with urlopen(req,timeout=240) as r:
+        headers={"Content-Type":"application/json"}
+        if self.key:headers["Authorization"]="Bearer "+self.key
+        req=Request(f"http://127.0.0.1:{port}"+path,data=json.dumps(body).encode(),headers=headers)
+        with build_opener(ProxyHandler({})).open(req,timeout=240) as r:
             return json.load(r)
     def embed(self,texts):
         if not texts:
