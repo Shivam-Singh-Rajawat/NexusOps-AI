@@ -12,6 +12,7 @@ class IncidentStore:
         self.path.parent.mkdir(parents=True,exist_ok=True)
         with closing(sqlite3.connect(self.path)) as db, db:
             db.execute("CREATE TABLE IF NOT EXISTS incidents (id TEXT PRIMARY KEY, case_id TEXT NOT NULL, created TEXT NOT NULL, findings TEXT NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS reviews (incident_id TEXT PRIMARY KEY, decision TEXT NOT NULL, note TEXT NOT NULL, reviewed_at TEXT NOT NULL)")
     def create(self,case_id,findings):
         ident=uuid4().hex
         with closing(sqlite3.connect(self.path)) as db, db:
@@ -31,3 +32,19 @@ class IncidentStore:
         with closing(sqlite3.connect(self.path)) as db:
             return [self._decode(r) for r in db.execute("SELECT * FROM incidents ORDER BY created DESC LIMIT ?",(limit,))]
 
+
+    def review(self,ident,decision,note):
+        if decision not in {"accepted","rejected"} or not isinstance(note,str) or not 1<=len(note.strip())<=2000:
+            raise ValueError("Invalid explicit review")
+        with closing(sqlite3.connect(self.path)) as db, db:
+            if db.execute("SELECT id FROM incidents WHERE id=?",(ident,)).fetchone() is None:
+                raise ValueError("Unknown incident")
+            db.execute("INSERT OR REPLACE INTO reviews VALUES (?,?,?,?)",(ident,decision,note.strip(),datetime.now(timezone.utc).isoformat()))
+
+    def reviewed(self,case_id):
+        with closing(sqlite3.connect(self.path)) as db:
+            rows=db.execute("SELECT i.id,i.case_id,i.created,i.findings,r.decision,r.note,r.reviewed_at FROM incidents i JOIN reviews r ON r.incident_id=i.id WHERE i.case_id=? ORDER BY r.reviewed_at DESC LIMIT 20",(case_id,))
+            result=[]
+            for r in rows:
+                item=self._decode(r[:4]);item["review"]=dict(zip(("decision","note","reviewed_at"),r[4:]));result.append(item)
+            return result

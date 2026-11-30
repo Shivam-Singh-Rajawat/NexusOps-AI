@@ -58,6 +58,9 @@ def validate_diagnosis(answer, evidence, services):
         return abstain("Missing or unknown evidence IDs")
     if answer.get("service") not in services:
         return abstain("Unknown service")
+    cited=[e for e in evidence if e["id"] in ids]
+    if any("service" in e for e in cited) and not any(e.get("service")==answer["service"] for e in cited):
+        return abstain("No cited evidence for proposed service")
     reason=answer.get("reason")
     if not isinstance(reason,str) or not reason.strip():
         return abstain("Missing explanation")

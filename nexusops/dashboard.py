@@ -10,7 +10,7 @@ from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
 from .auth import LocalAuth
 
-def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=None):
+def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=None,verifier=None,router=None):
     agent_lock=threading.Lock()
     auth=LocalAuth(auth_db) if auth_db is not None else None
     login_html=Path(__file__).with_name("login.html").read_bytes() if auth else b""
@@ -123,7 +123,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                         self._json(429,{"error":"Another AI investigation is running"});return
                     try:
                         from .engine import investigate_case
-                        findings=investigate_case(root,case,client=agent_client,graph=topology)
+                        findings=investigate_case(root,case,client=agent_client,graph=topology,verifier=verifier,router=router)
                     except Exception:
                         logging.exception("Agentic investigation failed")
                         self._json(503,{"error":"Local AI engine unavailable; check model services"});return
@@ -148,10 +148,17 @@ def main():
     p.add_argument("--demo",action="store_true",help="Disable login for isolated local demo/testing")
     p.add_argument("--auth-db",type=Path,default=Path("runs/auth.sqlite"))
     p.add_argument("--topology",type=Path,help="Explicit observed service dependency edges in JSON")
+    p.add_argument("--a2a-token-file",type=Path)
+    p.add_argument("--router",type=Path)
     args=p.parse_args()
+    verifier=None
+    if args.a2a_token_file:
+        from .a2a_verify import A2AVerifier
+        verifier=A2AVerifier(8771,args.a2a_token_file.read_text(encoding="utf8").strip())
+    router=json.loads(args.router.read_text(encoding="utf8"))["model"] if args.router else None
     from .temporal_graph import TemporalGraph
     topology=TemporalGraph(json.loads(args.topology.read_text(encoding="utf-8"))) if args.topology else None
-    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db,topology=topology) as server:
+    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db,topology=topology,verifier=verifier,router=router) as server:
         print(f"NexusOps dashboard: http://127.0.0.1:{server.server_port}",flush=True)
         server.serve_forever()
 

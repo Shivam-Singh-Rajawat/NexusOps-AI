@@ -14,7 +14,7 @@ class AdapterTests(unittest.TestCase):
                 if self.path=="/v1/embeddings":
                     data={"data":[{"index":1,"embedding":[0,1]},{"index":0,"embedding":[1,0]}]}
                 else:
-                    data={"choices":[{"message":{"content":json.dumps({"status":"hypothesis","service":"db","reason":"shift","evidence_ids":["e1"]})}}]}
+                    data={"choices":[{"message":{"content":json.dumps({"evidence_id":"e1"})}}]}
                 body=json.dumps(data).encode()
                 self.send_response(200)
                 self.send_header("Content-Length",str(len(body)))
@@ -28,7 +28,7 @@ class AdapterTests(unittest.TestCase):
             client=LlamaCpp(server.server_port,server.server_port)
             self.assertEqual(client.embed(["timeout","db error"]),[[1,0],[0,1]])
             self.assertEqual(seen[0][1]["input"],["search_query: timeout","search_document: db error"])
-            self.assertEqual(client.diagnose([{"id":"e1","text":"shift"}],["db"])["service"],"db")
+            self.assertEqual(client.diagnose([{"id":"e1","text":"shift","service":"db"}],["db"])["service"],"db")
             self.assertEqual(seen[1][1]["response_format"]["type"],"json_schema")
         finally:
             server.shutdown()
