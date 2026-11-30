@@ -2,6 +2,16 @@
 import argparse,json
 from pathlib import Path
 from .incident_store import IncidentStore
+def reviewed_context(history,case_id,fingerprint,query,embed):
+    from .retrieval import hybrid_search
+    docs=[]
+    for item in history.reviewed(case_id):
+        findings=item["findings"];review=item["review"];diagnosis=findings.get("diagnosis",{})
+        if review["decision"]!="accepted" or findings.get("dataset_fingerprint")!=fingerprint or diagnosis.get("status")!="hypothesis":continue
+        docs.append({"id":item["id"],"text":diagnosis.get("reason","")+" "+review["note"],"observed_at":0,"incident_id":item["id"],"service":diagnosis.get("service"),"review_note":review["note"],"reviewed_at":review["reviewed_at"]})
+    selected=hybrid_search(query,docs,embed,3) if docs else []
+    return [{"incident_id":r["incident_id"],"service":r["service"],"review_note":r["review_note"],"reviewed_at":r["reviewed_at"],"relevance":r["score"],"type":"operator-reviewed historical context; not current evidence"} for r in selected]
+
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--db",type=Path,default=Path("runs/incidents.sqlite"))
     sub=p.add_subparsers(dest="command",required=True)

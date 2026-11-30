@@ -18,3 +18,5 @@ def simulate_recovery(*,approved=False,persistent_fault=False):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--approve-simulation",action="store_true");p.add_argument("--persistent-fault",action="store_true");a=p.parse_args()
     print(json.dumps(simulate_recovery(approved=a.approve_simulation,persistent_fault=a.persistent_fault),indent=2))
+
+from .worker_lab import recover_worker

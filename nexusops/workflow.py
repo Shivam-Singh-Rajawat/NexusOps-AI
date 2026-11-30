@@ -26,11 +26,17 @@ def build_workflow(client,graph=None,verifier=None,router=None):
     def telemetry(state):
         ranks=state["ranks"] if "ranks" in state else rank_metrics(state["rows"],state["cutoff"])
         observed=state["observed_at"] if "observed_at" in state else max(float(r["time"]) for r in state["rows"])
-        evidence=[{"id":f"metric-{i:03}","text":f"{r['metric']}: median before {r['before_median']:.4g}, after {r['after_median']:.4g}, robust shift {r['score']:.4g}","observed_at":observed,"service":r["service"]} for i,r in enumerate(ranks[:20],1) if r["score"]>0]
+        evidence=[{"id":f"metric-{i:03}","text":f"{r['metric']}: median before {r['before_median']:.4g}, after {r['after_median']:.4g}, robust shift {r['score']:.4g}","observed_at":observed,"service":r["service"],"anomaly_score":r["score"]} for i,r in enumerate(ranks[:20],1) if r["score"]>0]
         return {"services":sorted({r["service"] for r in ranks}),"evidence":evidence,"trace":["telemetry"],"route":"abstain","observed_at":observed}
     def retrieve(state):
         result=adaptive_retrieve("abnormal service latency CPU memory errors",state["evidence"],topology,state["evidence"][0]["service"],state["cutoff"],state["observed_at"],client.embed,5,router=router)
-        return {"selected":result["evidence"],"route":result["route"],"route_reason":result["reason"],"trace":state["trace"]+["retrieve"]}
+        selected=list(result["evidence"])
+        # Preserve the strongest numerical signal even if semantic retrieval misses it.
+        anchor=state["evidence"][0]
+        if all(r["id"]!=anchor["id"] for r in selected):
+            selected=[anchor,*selected[:4]]
+        selected.sort(key=lambda r:(-r["anomaly_score"],r["id"]))
+        return {"selected":selected,"route":result["route"],"route_reason":result["reason"],"trace":state["trace"]+["retrieve"]}
     def diagnose(state):
         return {"answer":client.diagnose(state["selected"],state["services"]),"trace":state["trace"]+["diagnose"]}
     def verify(state):

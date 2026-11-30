@@ -105,7 +105,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 self._json(401,{"error":"Sign in required"});return
             if auth and not self._origin():
                 self._json(403,{"error":"Origin denied"});return
-            if self.path not in {"/api/investigate","/api/investigate-agentic"}:
+            if self.path not in {"/api/investigate","/api/investigate-agentic","/api/incidents/review"}:
                 self._json(404,{"error":"Not found"}); return
             origin=self.headers.get("Origin")
             if origin and origin not in {f"http://127.0.0.1:{self.server.server_port}",f"http://localhost:{self.server.server_port}"}:
@@ -115,6 +115,9 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 if self.headers.get_content_type()!="application/json" or not 0<n<=2048:
                     raise ValueError("Expected bounded JSON")
                 obj=json.loads(self.rfile.read(n))
+                if self.path=="/api/incidents/review":
+                    history.review(obj["incident_id"],obj["decision"],obj["note"])
+                    self._json(200,{"ok":True});return
                 case=obj["case_id"]
                 if not isinstance(case,str) or case not in store.manifest:
                     raise ValueError("Invalid case")
@@ -123,7 +126,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                         self._json(429,{"error":"Another AI investigation is running"});return
                     try:
                         from .engine import investigate_case
-                        findings=investigate_case(root,case,client=agent_client,graph=topology,verifier=verifier,router=router)
+                        findings=investigate_case(root,case,client=agent_client,graph=topology,verifier=verifier,router=router,history=history)
                     except Exception:
                         logging.exception("Agentic investigation failed")
                         self._json(503,{"error":"Local AI engine unavailable; check model services"});return

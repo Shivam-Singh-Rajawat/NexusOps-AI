@@ -4,7 +4,7 @@ from .retrieval import hybrid_search
 def graph_retrieve(query, documents, graph, anchor, at, known_at, embed, k=5):
     if k<1:
         raise ValueError("k must be positive")
-    distances=graph.neighbors(anchor,at,known_at,3)
+    distances=graph.neighbors(anchor,at,known_at,3,bidirectional=True)
     candidates=hybrid_search(query,documents,embed,k=max(1,len(documents)),as_of=known_at)
     for row in candidates:
         distance=0 if row.get("service")==anchor else distances.get(row.get("service"))

@@ -46,7 +46,7 @@ def collect(root):
         docs=[{"id":f"metric-{i:03}","text":f"{r['metric']}: median before {r['before_median']:.4g}, after {r['after_median']:.4g}, robust shift {r['score']:.4g}","observed_at":known,"service":r["service"]} for i,r in enumerate(state["ranks"][:20],1) if r["score"]>0]
         graph=TemporalGraph(json.loads((root/(case+".graph.json")).read_text(encoding="utf8")))
         anchor=docs[0]["service"] if docs else ""
-        neighbors=graph.neighbors(anchor,cutoff,known,3)
+        neighbors=graph.neighbors(anchor,cutoff,known,3,bidirectional=True)
         hybrid=hybrid_search(query,docs,client.embed,5,as_of=known)
         ranked=graph_retrieve(query,docs,graph,anchor,cutoff,known,client.embed,5) if neighbors else hybrid
         out[case]={"features":features(docs,neighbors,anchor),"has_graph":bool(neighbors),"hybrid":list(dict.fromkeys(r["service"] for r in hybrid)),"graph_hybrid":list(dict.fromkeys(r["service"] for r in ranked))}
@@ -66,7 +66,7 @@ def assess(root,model):
     cases=collect(root/"holdout"/"blind")
     chosen={c:choose_route(model,r["features"],r["has_graph"]) for c,r in cases.items()}
     labels=json.loads((root/"holdout"/"labels"/"truth.json").read_text(encoding="utf8"))
-    return {"cases":len(labels),"hybrid_mrr":sum(rr(cases[c]["hybrid"],t) for c,t in labels.items())/len(labels),"graph_mrr":sum(rr(cases[c]["graph_hybrid"],t) for c,t in labels.items())/len(labels),"router_mrr":sum(rr(cases[c][chosen[c]],t) for c,t in labels.items())/len(labels),"routes":chosen,"scope":"retrieval ranking, not LLM diagnosis; single-service repetition pilot"}
+    return {"cases":len(labels),"hybrid_mrr":sum(rr(cases[c]["hybrid"],t) for c,t in labels.items())/len(labels),"graph_mrr":sum(rr(cases[c]["graph_hybrid"],t) for c,t in labels.items())/len(labels),"router_mrr":sum(rr(cases[c][chosen[c]],t) for c,t in labels.items())/len(labels),"routes":chosen,"scope":"retrieval ranking, not LLM diagnosis; repetition-held-out evaluation"}
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("data/trace_eval"));p.add_argument("--out",type=Path,default=Path("runs/tagr-pilot.json"));a=p.parse_args()

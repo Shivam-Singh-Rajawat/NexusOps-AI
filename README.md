@@ -74,7 +74,7 @@ The cutoff is the investigation reference timestamp, not an automatically detect
 | Hit@1 | 100% |
 | Hit@3 | 100% |
 | Mean reciprocal rank | 1.000 |
-| Automated tests | 41 passing |
+| Automated tests | 47 passing |
 | MCP protocol smoke test | Passed |
 
 The development subset uses known fault-injection timestamps. These preliminary scores are not held-out generalization results. The statistical baseline does not establish causal proof. See [development log](docs/development-log.md) for methodology and limitations.
@@ -158,3 +158,7 @@ The MCP-backed LangGraph engine is now connected to a protected local AI investi
 ### Live graph-backed AI milestone
 
 Local Qwen and Nomic inference, a separately running read-only A2A verifier, trace-derived graph snapshots, a selectable experimental AI engine, operator-reviewed incident memory and an isolated recovery simulation are implemented. See [live AI milestone](docs/live-ai-milestone.md) for measured results, reproducibility and limitations. The small model is not yet reliable across the broader development set; the TAGR training pilot did not yield a learned policy.
+
+### Expanded evaluation and recovery lab
+
+The evidence engine now preserves the strongest measured anomaly, retrieves upstream and downstream trace evidence, and integrates operator-reviewed historical context. A disposable loopback HTTP worker lab demonstrates health-checked replacement and rollback. The diverse repetition-held-out evaluation covers 15 cases across five services: local AI Hit@1 80%, statistical baseline 93.3%, graph retrieval MRR 0.967. The learned router was fitted but did not beat the rule-based graph path; it is not the default. See [evaluation and recovery notes](docs/diverse-evaluation.md).

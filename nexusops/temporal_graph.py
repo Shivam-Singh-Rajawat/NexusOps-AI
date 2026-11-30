@@ -9,13 +9,14 @@ class TemporalGraph:
                 raise ValueError("Invalid validity interval")
             self.edges.append(dict(e))
 
-    def neighbors(self, node, at, known_at, hops=1):
+    def neighbors(self, node, at, known_at, hops=1, bidirectional=False):
         if not isinstance(hops,int) or not 0<=hops<=8:
             raise ValueError("hops must be between 0 and 8")
         adjacency=defaultdict(set)
         for e in self.edges:
             if e["observed_at"]<=known_at and e["valid_from"]<=at and (e["valid_to"] is None or at<e["valid_to"]):
                 adjacency[e["source"]].add(e["target"])
+                if bidirectional:adjacency[e["target"]].add(e["source"])
         found={node:0}
         queue=deque([node])
         while queue:

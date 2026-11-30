@@ -1,5 +1,6 @@
 """MCP-backed incident engine: actual tool calls, bounded retrieval and verification."""
 import argparse
+import hashlib
 import asyncio
 import json
 import os
@@ -28,7 +29,7 @@ async def read_evidence(root,case_id):
     if not isinstance(data,dict) or not {"ranks","cutoff","observed_at"}<=data.keys():raise RuntimeError("Invalid MCP evidence")
     return data
 
-def investigate_case(root,case_id,client=None,graph=None,verifier=None,router=None):
+def investigate_case(root,case_id,client=None,graph=None,verifier=None,router=None,history=None):
     os.environ["LANGSMITH_TRACING"]="false"
     os.environ["LANGCHAIN_TRACING_V2"]="false"
     client=client if client is not None else LlamaCpp()
@@ -38,7 +39,16 @@ def investigate_case(root,case_id,client=None,graph=None,verifier=None,router=No
     if graph is None and graph_file.is_file():
         graph=TemporalGraph(json.loads(graph_file.read_text(encoding="utf8")))
     result=build_workflow(client,graph=graph,verifier=verifier,router=router).invoke(state)
-    return {"mode":"agentic","metrics":state["ranks"][:10],"diagnosis":result["diagnosis"],
+    fingerprint=None;context=[]
+    if history is not None:
+        from .memory import reviewed_context
+        h=hashlib.sha256()
+        for file in (Path(root)/(case_id+".csv"),graph_file):
+            if file.is_file():h.update(hashlib.sha256(file.read_bytes()).digest())
+        h.update(json.dumps({"cutoff":state["cutoff"],"topology":graph.edges if graph else []},sort_keys=True).encode())
+        fingerprint=h.hexdigest()
+        context=reviewed_context(history,case_id,fingerprint," ".join(r["text"] for r in result.get("selected",[])),client.embed)
+    return {"mode":"agentic","dataset_fingerprint":fingerprint,"reviewed_context":context,"metrics":state["ranks"][:10],"diagnosis":result["diagnosis"],
             "status":result["diagnosis"]["status"],"route":result["route"],"route_reason":result.get("route_reason","No positive anomaly evidence"),
             "evidence":result.get("selected",[]),"trace":result["trace"],"tools":["get_case_evidence"],
             "verification_transport":"a2a" if verifier is not None else "in-process","model":client.model,"embedding_model":client.embedding_model,
