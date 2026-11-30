@@ -166,3 +166,7 @@ The evidence engine now preserves the strongest measured anomaly, retrieves upst
 ## One-command Windows deployment
 
 Run `Start-NexusOps.cmd` on Windows x64 with Python 3.12 and the official Microsoft Visual C++ x64 runtime installed. It prepares missing pinned assets, starts four authenticated/loopback-only services and monitors their health. Open http://127.0.0.1:8765/ after the readiness message. See [deployment guide](docs/deployment.md) for isolated smoke tests, ports, backups and security limits. The live deployment smoke passed with real GraphRAG and A2A verification. No public hosting or cloud billing is configured.
+
+## Public portfolio demo
+
+The browser-only public edition lives in `docs/`. It recalculates the statistical RCA baseline from three checksum-verified public RCAEval metric cases, preserves the dashboard interaction, and holds investigation history only for the current page session. The full private LLM/MCP/A2A edition remains available through `Start-NexusOps.cmd`. See [public edition and hosting instructions](docs/public-edition.md). GitHub Pages publishing must be enabled before a public URL is considered live.
