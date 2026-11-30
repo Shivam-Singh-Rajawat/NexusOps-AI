@@ -146,3 +146,7 @@ A layered data-backed opening console, violet/copper visual identity, native fea
 ### Recorded signal playback
 
 The opening telemetry console now supports interactive replay, pause, sample scrubbing and a fault-injection pulse using real recorded data. See [signal playback](docs/signal-playback.md).
+
+### Animated workspace access
+
+By default the local dashboard now opens a first-owner setup or sign-in screen, featuring the pointer- and caret-reactive NexusOps Sentinel. Use a unique local password. Authentication state stays in ignored local files; the app remains loopback-only. See [workspace access](docs/workspace-access.md) for security scope and isolated demo testing.

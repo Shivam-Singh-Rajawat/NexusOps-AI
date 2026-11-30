@@ -6,36 +6,79 @@ from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
 from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
+from .auth import LocalAuth
 
-def create_server(root,database,port=0):
+def create_server(root,database,port=0,auth_db=None):
+    auth=LocalAuth(auth_db) if auth_db is not None else None
+    login_html=Path(__file__).with_name("login.html").read_bytes() if auth else b""
     store=TelemetryStore(root)
     history=IncidentStore(database)
     html=Path(__file__).with_name("dashboard.html").read_bytes()
     class Handler(BaseHTTPRequestHandler):
-        def _send(self,code,body,mime):
+        def _send(self,code,body,mime,cookie=None):
             self.send_response(code)
             self.send_header("Content-Type",mime)
             self.send_header("Content-Length",str(len(body)))
             self.send_header("Cache-Control","no-store")
+            if cookie: self.send_header("Set-Cookie",cookie)
             self.send_header("X-Content-Type-Options","nosniff")
             self.send_header("Content-Security-Policy","default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
-        def _json(self,code,value):
-            self._send(code,json.dumps(value,allow_nan=False).encode(),"application/json")
+        def _json(self,code,value,cookie=None):
+            self._send(code,json.dumps(value,allow_nan=False).encode(),"application/json",cookie)
         def _local(self):
             if self.headers.get("Host") not in {f"127.0.0.1:{self.server.server_port}",f"localhost:{self.server.server_port}"}:
                 self._json(403,{"error":"Invalid local host"})
                 return False
             return True
+        def _signed_in(self):
+            return auth is None or auth.valid(self.headers.get("Cookie"))
+        def _origin(self):
+            return self.headers.get("Origin") in {f"http://127.0.0.1:{self.server.server_port}",f"http://localhost:{self.server.server_port}"}
+        def _auth_post(self,path):
+            if not auth:
+                self._json(404,{"error":"Authentication disabled in demo mode"});return
+            if not self._origin():
+                self._json(403,{"error":"Origin denied"});return
+            try:
+                n=int(self.headers.get("Content-Length","0"))
+                if self.headers.get_content_type()!="application/json" or not 0<n<=2048:
+                    raise ValueError("Expected bounded JSON")
+                obj=json.loads(self.rfile.read(n))
+                if not isinstance(obj,dict): raise ValueError("Invalid request")
+                if path=="/api/auth/logout":
+                    auth.revoke(self.headers.get("Cookie"))
+                    self._json(200,{"ok":True},"nexusops_session=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0");return
+                email,password=obj.get("email"),obj.get("password")
+                if path=="/api/auth/setup":
+                    if not auth.setup(email,password):
+                        self._json(409,{"error":"Workspace owner already exists"});return
+                elif path=="/api/auth/login":
+                    code=auth.login(email,password)
+                    if code!=200:
+                        self._json(code,{"error":"Try again in a minute" if code==429 else "Email or password is incorrect"});return
+                else:
+                    self._json(404,{"error":"Not found"});return
+                auth.revoke(self.headers.get("Cookie"))
+                token=auth.issue()
+                self._json(200,{"ok":True},f"nexusops_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800")
+            except (ValueError,TypeError):
+                self._json(400,{"error":"Invalid credentials or request. Use at least 12 password characters."})
         def do_GET(self):
             if not self._local():
                 return
             path=urlsplit(self.path).path
             if path in {"/","/index.html","/dashboard","/dashboard/"}:
-                self._send(200,html,"text/html; charset=utf-8")
+                self._send(200,html if self._signed_in() else login_html,"text/html; charset=utf-8")
             elif path=="/favicon.ico":
                 self._send(204,b"","image/x-icon")
+            elif path=="/login":
+                self._send(200,login_html if auth and not self._signed_in() else html,"text/html; charset=utf-8")
+            elif path=="/api/auth/status":
+                self._json(200,{"enabled":auth is not None,"setup":bool(auth and not auth.owner()),"signed_in":self._signed_in()})
+            elif path.startswith("/api/") and not self._signed_in():
+                self._json(401,{"error":"Sign in required"})
             elif path=="/api/cases":
                 self._json(200,store.cases())
             elif path=="/api/telemetry":
@@ -53,6 +96,12 @@ def create_server(root,database,port=0):
         def do_POST(self):
             if not self._local():
                 return
+            if self.path.startswith("/api/auth/"):
+                self._auth_post(self.path);return
+            if not self._signed_in():
+                self._json(401,{"error":"Sign in required"});return
+            if auth and not self._origin():
+                self._json(403,{"error":"Origin denied"});return
             if self.path!="/api/investigate":
                 self._json(404,{"error":"Not found"}); return
             origin=self.headers.get("Origin")
@@ -81,8 +130,10 @@ def main():
     p.add_argument("--port",type=int,default=8765)
     p.add_argument("--root",type=Path,default=Path("data/dev/blind"))
     p.add_argument("--db",type=Path,default=Path("runs/incidents.sqlite"))
+    p.add_argument("--demo",action="store_true",help="Disable login for isolated local demo/testing")
+    p.add_argument("--auth-db",type=Path,default=Path("runs/auth.sqlite"))
     args=p.parse_args()
-    with create_server(args.root,args.db,args.port) as server:
+    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db) as server:
         print(f"NexusOps dashboard: http://127.0.0.1:{server.server_port}",flush=True)
         server.serve_forever()
 
