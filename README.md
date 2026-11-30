@@ -142,3 +142,7 @@ NexusOps now opens with an animated signal illustration and a spacious, vertical
 ### Signal Studio frontend
 
 A layered data-backed opening console, violet/copper visual identity, native feature slider, staggered lateral chapter transitions, pointer tilt and reduced-motion controls. See [Signal Studio implementation](docs/signal-studio.md).
+
+### Recorded signal playback
+
+The opening telemetry console now supports interactive replay, pause, sample scrubbing and a fault-injection pulse using real recorded data. See [signal playback](docs/signal-playback.md).
