@@ -1,14 +1,14 @@
----
+﻿---
 version: alpha
 colors:
-  canvas: "#0e1017"
-  surface: "#171b25"
-  raised: "#202633"
-  line: "#2c3445"
-  text: "#f3f5fa"
-  muted: "#aab4c9"
-  primary: "#91a8ff"
-  accent: "#67d8be"
+  canvas: "#110f19"
+  surface: "#1c1828"
+  raised: "#282237"
+  line: "#40354e"
+  text: "#faf6ff"
+  muted: "#b9aecb"
+  primary: "#b8a2ff"
+  accent: "#ffc08a"
 typography:
   body:
     fontFamily: "Segoe UI, Arial, sans-serif"
@@ -22,13 +22,13 @@ spacing:
   gap: "24px"
 ---
 ## Overview
-NexusOps is a local, read-only diagnostic workbench for engineers investigating recorded microservice failures. The landing experience is a spacious, scroll-led visual narrative, followed by real operational tools. The opening signature is an explicitly illustrative signal-network sculpture; the diagnostic signature is the real recorded waveform and known fault-injection marker.
+NexusOps is a local, read-only diagnostic workbench for engineers investigating recorded microservice failures. The landing experience is a spacious, scroll-led visual narrative, followed by real operational tools. The opening signature is a real recorded telemetry console; the diagnostic signature is the real recorded waveform and known fault-injection marker.
 ## Colors
-Midnight graphite, periwinkle blue for analysis and selection, mint for completed actions and the observed cutoff. Runtime CSS variables in nexusops/dashboard.html are canonical. Blue-to-mint gradients are reserved for the opening title, signal artwork and scroll progress.
+Deep aubergine, lavender for analysis and selection, warm copper for observed cutoffs and completed actions. Runtime CSS variables in nexusops/dashboard.html are canonical. Lavender-to-copper gradients are reserved for the opening title, signal artwork and scroll progress.
 ## Typography
-Segoe UI for text; Cascadia Code for data and timestamps. Large editorial opening and chapter headings, compact readable diagnostic labels, tabular numbers.
+Bahnschrift for display, Segoe UI for text; Cascadia Code for data and timestamps. Large editorial opening and chapter headings, compact readable diagnostic labels, tabular numbers.
 ## Layout
-Sticky horizontal navigation, spacious two-column opening scene, horizontal statistics band, four vertically separated full-width chapters: telemetry, investigation, evidence and history. Mobile stacks content with scrollable navigation and a locally scrollable data table.
+Sticky horizontal navigation, spacious two-column opening scene, horizontal statistics band, keyboard-accessible sliding feature cards, four vertically separated full-width chapters: telemetry, investigation, evidence and history. Mobile stacks content with scrollable navigation and a locally scrollable data table.
 ## Elevation & Depth
 Subtle borders, ambient opening illumination, restrained panel shadows. No excessive card nesting.
 ## Shapes

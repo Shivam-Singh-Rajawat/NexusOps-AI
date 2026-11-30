@@ -138,3 +138,7 @@ The application now opens into a telemetry-first workbench with a real recorded 
 ### Scroll-led experience
 
 NexusOps now opens with an animated signal illustration and a spacious, vertically staged workflow: recorded telemetry, investigation results, evidence ranking and incident history. Native scroll reveals, parallax and motion controls work without paid dependencies. See [scroll experience notes](docs/scroll-experience.md).
+
+### Signal Studio frontend
+
+A layered data-backed opening console, violet/copper visual identity, native feature slider, staggered lateral chapter transitions, pointer tilt and reduced-motion controls. See [Signal Studio implementation](docs/signal-studio.md).

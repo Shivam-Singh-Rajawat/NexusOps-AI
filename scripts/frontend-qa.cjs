@@ -11,6 +11,27 @@ async function wait(expr){for(let i=0;i<80;i++){if(await evaluate(expr))return;a
 await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:1440,height:1000,deviceScaleFactor:1,mobile:false});await cdp('Page.navigate',{url:'http://127.0.0.1:8769/'});await wait("document.querySelector('#connection')?.textContent==='Local connected'");assert.equal(await evaluate("document.querySelector('#count').textContent"),'10');await wait("document.querySelector('#chart .chart-line') && document.querySelectorAll('#evidence-body .metric').length>0");
 await sleep(650);
 assert.equal(await evaluate("document.querySelector('#samples').textContent"),'721');
+await wait("document.querySelector('#hero-wave-content .hero-trace') && document.querySelector('#hero-case').textContent==='CASE-001'");
+assert.equal(await evaluate("document.querySelector('#hero-metric').textContent"),await evaluate("document.querySelector('#metric-select').options[0].value"));
+await evaluate("document.querySelector('.workflow-section').scrollIntoView({behavior:'instant',block:'start'})");
+await wait("!document.querySelector('.workflow-section').classList.contains('pending')");
+await sleep(850);
+await evaluate("document.querySelector('#slide-next').click()");
+await wait("document.querySelector('#slide-position').textContent==='02 / 04' && document.querySelector('#feature-viewport').scrollLeft>100");
+await sleep(750);
+assert.equal(await evaluate("document.querySelector('#slide-position').textContent"),'02 / 04');
+await evaluate("document.querySelector('#feature-viewport').focus();document.querySelector('#feature-viewport').dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowRight',bubbles:true}))");
+await sleep(800);
+assert.equal(await evaluate("document.querySelector('#slide-position').textContent"),'03 / 04');
+await evaluate("document.querySelector('#slide-dots').lastElementChild.click()");
+await sleep(800);
+assert.equal(await evaluate("document.querySelector('#slide-position').textContent"),'04 / 04');
+assert(await evaluate("document.querySelector('#slide-next').disabled"));
+await evaluate("document.querySelector('#slide-dots').firstElementChild.click()");
+await sleep(800);
+assert.equal(await evaluate("document.querySelector('#slide-position').textContent"),'01 / 04');
+const slideshot=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync('runs/premium-slider.png',Buffer.from(slideshot.data,'base64'));
+
 await evaluate("document.querySelector('[data-sort=metric]').click()");
 assert.equal(await evaluate("document.querySelector('[data-sort-header=metric]').getAttribute('aria-sort')"),'ascending');
 assert(await evaluate("(()=>{const a=[...document.querySelectorAll('.metric-name')].map(n=>n.textContent);return a.every((v,i)=>!i||a[i-1].localeCompare(v)<=0)})()"));
@@ -36,5 +57,5 @@ for(const [section,name] of [['investigation','telemetry'],['result','investigat
 assert(await evaluate("new DOMMatrix(getComputedStyle(document.querySelector('.scroll-progress i')).transform).a>.5"),'scroll progress');
 await evaluate("document.querySelector('#motion').click()");assert(await evaluate("document.body.classList.contains('no-motion') && [...document.querySelectorAll('.reveal')].every(n=>getComputedStyle(n).opacity==='1')"));await evaluate("document.querySelector('#motion').click()");
 await evaluate("window.scrollTo({top:0,behavior:'instant'})");
-await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(300);assert(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"),'mobile horizontal overflow');assert(await evaluate("(()=>{const a=document.querySelector('#case').getBoundingClientRect(),b=document.querySelector('#run').getBoundingClientRect();return a.bottom<=b.top||a.right<=b.left})()"),'mobile case control overlap');const mob=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync('runs/frontend-mobile.png',Buffer.from(mob.data,'base64'));assert.deepEqual(errors,[]);console.log('BROWSER_QA_PASS: real case, pointer tracking, notifications, history search, motion toggle, mobile layout; screenshots saved');
+await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});await sleep(1600);assert(await evaluate("document.documentElement.scrollWidth<=window.innerWidth+1"),'mobile horizontal overflow');assert(await evaluate("(()=>{const a=document.querySelector('#case').getBoundingClientRect(),b=document.querySelector('#run').getBoundingClientRect();return a.bottom<=b.top||a.right<=b.left})()"),'mobile case control overlap');assert(await evaluate("getComputedStyle(document.querySelector('.console-face')).opacity==='1'"),'mobile hero animation settled');const mob=await cdp('Page.captureScreenshot',{format:'png'});fs.writeFileSync('runs/frontend-mobile.png',Buffer.from(mob.data,'base64'));assert.deepEqual(errors,[]);console.log('BROWSER_QA_PASS: real case, pointer tracking, notifications, history search, motion toggle, mobile layout; screenshots saved');
 }finally{if(ws)ws.close();chrome.kill()}})().catch(e=>{console.error(e);process.exitCode=1});
