@@ -1,4 +1,4 @@
-﻿# NexusOps AI
+# NexusOps AI
 
 **AI-powered incident intelligence and graph-guided root cause analysis for microservice systems.**
 
@@ -29,7 +29,7 @@ flowchart TD
     M[Read-only MCP server] --> B
 ```
 
-The graph retrieval module is currently independently tested; its integration into the full live LLM workflow is in development.
+Graph-aware routing is integrated into the MCP-backed LangGraph workflow and tested with controlled model responses. Actual local model inference is pending runtime validation.
 
 ## Quick start
 
@@ -74,7 +74,7 @@ The cutoff is the investigation reference timestamp, not an automatically detect
 | Hit@1 | 100% |
 | Hit@3 | 100% |
 | Mean reciprocal rank | 1.000 |
-| Automated tests | 25 passing |
+| Automated tests | 31 passing |
 | MCP protocol smoke test | Passed |
 
 The development subset uses known fault-injection timestamps. These preliminary scores are not held-out generalization results. The statistical baseline does not establish causal proof. See [development log](docs/development-log.md) for methodology and limitations.
@@ -87,7 +87,7 @@ Python · LangGraph · MCP · BM25 · dense-vector retrieval · temporal knowled
 
 The CPU diagnostic CLI, benchmark pipeline, graph and retrieval modules, LangGraph workflow (tested with controlled model responses), and MCP telemetry tools are working. Live Qwen inference and dense embedding integration require a completed local model setup and live validation.
 
-Planned work: learned TAGR retrieval routing, trace-derived topology, persistent memory, independent A2A agents, sandbox-only remediation, a web dashboard and larger held-out benchmark evaluation.
+Planned work: learned TAGR retrieval routing, trace-derived topology, verified reusable memory, independent A2A agents, sandbox-only remediation, and larger held-out benchmark evaluation.
 
 NexusOps is a research prototype, not a production incident-response or autonomous repair system. It does not modify external infrastructure. No private telemetry, datasets, model weights or credentials are included in this repository.
 
@@ -150,3 +150,7 @@ The opening telemetry console now supports interactive replay, pause, sample scr
 ### Animated workspace access
 
 By default the local dashboard now opens a first-owner setup or sign-in screen, featuring the pointer- and caret-reactive NexusOps Sentinel. Use a unique local password. Authentication state stays in ignored local files; the app remains loopback-only. See [workspace access](docs/workspace-access.md) for security scope and isolated demo testing.
+
+### Integrated agentic backend
+
+The MCP-backed LangGraph engine is now connected to a protected local AI investigation endpoint. It uses rule-based adaptive graph/hybrid retrieval with explicitly supplied topology, evidence validation, and persistent results. The existing statistical dashboard remains usable independently. See [integrated engine](docs/integrated-engine.md) for launch, evaluation and verification limitations.

@@ -1,6 +1,8 @@
 """Loopback-only browser dashboard for real telemetry and durable investigations."""
 import argparse
 import json
+import threading
+import logging
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -8,7 +10,8 @@ from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
 from .auth import LocalAuth
 
-def create_server(root,database,port=0,auth_db=None):
+def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=None):
+    agent_lock=threading.Lock()
     auth=LocalAuth(auth_db) if auth_db is not None else None
     login_html=Path(__file__).with_name("login.html").read_bytes() if auth else b""
     store=TelemetryStore(root)
@@ -102,7 +105,7 @@ def create_server(root,database,port=0,auth_db=None):
                 self._json(401,{"error":"Sign in required"});return
             if auth and not self._origin():
                 self._json(403,{"error":"Origin denied"});return
-            if self.path!="/api/investigate":
+            if self.path not in {"/api/investigate","/api/investigate-agentic"}:
                 self._json(404,{"error":"Not found"}); return
             origin=self.headers.get("Origin")
             if origin and origin not in {f"http://127.0.0.1:{self.server.server_port}",f"http://localhost:{self.server.server_port}"}:
@@ -113,10 +116,22 @@ def create_server(root,database,port=0,auth_db=None):
                     raise ValueError("Expected bounded JSON")
                 obj=json.loads(self.rfile.read(n))
                 case=obj["case_id"]
-                if not isinstance(case,str):
+                if not isinstance(case,str) or case not in store.manifest:
                     raise ValueError("Invalid case")
-                metrics=store.rank(case,10)
-                findings={"mode":"statistical","metrics":metrics,"status":"hypothesis" if any(m["score"]>0 for m in metrics) else "abstain"}
+                if self.path=="/api/investigate-agentic":
+                    if not agent_lock.acquire(blocking=False):
+                        self._json(429,{"error":"Another AI investigation is running"});return
+                    try:
+                        from .engine import investigate_case
+                        findings=investigate_case(root,case,client=agent_client,graph=topology)
+                    except Exception:
+                        logging.exception("Agentic investigation failed")
+                        self._json(503,{"error":"Local AI engine unavailable; check model services"});return
+                    finally:
+                        agent_lock.release()
+                else:
+                    metrics=store.rank(case,10)
+                    findings={"mode":"statistical","metrics":metrics,"status":"hypothesis" if any(m["score"]>0 for m in metrics) else "abstain"}
                 ident=history.create(case,findings)
                 self._json(200,history.get(ident))
             except (ValueError,TypeError,KeyError):
@@ -132,8 +147,11 @@ def main():
     p.add_argument("--db",type=Path,default=Path("runs/incidents.sqlite"))
     p.add_argument("--demo",action="store_true",help="Disable login for isolated local demo/testing")
     p.add_argument("--auth-db",type=Path,default=Path("runs/auth.sqlite"))
+    p.add_argument("--topology",type=Path,help="Explicit observed service dependency edges in JSON")
     args=p.parse_args()
-    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db) as server:
+    from .temporal_graph import TemporalGraph
+    topology=TemporalGraph(json.loads(args.topology.read_text(encoding="utf-8"))) if args.topology else None
+    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db,topology=topology) as server:
         print(f"NexusOps dashboard: http://127.0.0.1:{server.server_port}",flush=True)
         server.serve_forever()
 
