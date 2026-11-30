@@ -134,3 +134,7 @@ The responsive dashboard includes a pointer-reactive assistant, investigation-dr
 ### Incident workbench
 
 The application now opens into a telemetry-first workbench with a real recorded metric chart, interactive cutoff timeline, sortable evidence table and a compact animated investigation summary. See [design system](DESIGN.md) and [workbench implementation and QA](docs/workbench-redesign.md).
+
+### Scroll-led experience
+
+NexusOps now opens with an animated signal illustration and a spacious, vertically staged workflow: recorded telemetry, investigation results, evidence ranking and incident history. Native scroll reveals, parallax and motion controls work without paid dependencies. See [scroll experience notes](docs/scroll-experience.md).

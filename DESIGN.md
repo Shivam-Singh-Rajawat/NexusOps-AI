@@ -1,12 +1,12 @@
 ---
 version: alpha
 colors:
-  canvas: "#101217"
-  surface: "#171a21"
-  raised: "#1d222c"
-  line: "#303540"
-  text: "#f0f2f6"
-  muted: "#a4adbd"
+  canvas: "#0e1017"
+  surface: "#171b25"
+  raised: "#202633"
+  line: "#2c3445"
+  text: "#f3f5fa"
+  muted: "#aab4c9"
   primary: "#91a8ff"
   accent: "#67d8be"
 typography:
@@ -15,25 +15,25 @@ typography:
   data:
     fontFamily: "Cascadia Code, Consolas, monospace"
 rounded:
-  panel: "10px"
-  control: "7px"
+  panel: "18px"
+  control: "10px"
 spacing:
-  panel: "16px"
-  gap: "14px"
+  panel: "26px"
+  gap: "24px"
 ---
 ## Overview
-NexusOps is a local, read-only diagnostic workbench for engineers investigating recorded microservice failures. A calibrated instrument, not a landing page. Its signature is the real telemetry waveform and known fault-injection marker.
+NexusOps is a local, read-only diagnostic workbench for engineers investigating recorded microservice failures. The landing experience is a spacious, scroll-led visual narrative, followed by real operational tools. The opening signature is an explicitly illustrative signal-network sculpture; the diagnostic signature is the real recorded waveform and known fault-injection marker.
 ## Colors
-Graphite neutrals, periwinkle blue for analysis/selection, mint for completed actions and the observed cutoff. Runtime CSS variables in nexusops/dashboard.html are canonical.
+Midnight graphite, periwinkle blue for analysis and selection, mint for completed actions and the observed cutoff. Runtime CSS variables in nexusops/dashboard.html are canonical. Blue-to-mint gradients are reserved for the opening title, signal artwork and scroll progress.
 ## Typography
-Segoe UI for UI text; Cascadia Code for data and timestamps. Compact headings, tabular numbers.
+Segoe UI for text; Cascadia Code for data and timestamps. Large editorial opening and chapter headings, compact readable diagnostic labels, tabular numbers.
 ## Layout
-Desktop rail, case toolbar, waveform and investigation inspector, evidence table and searchable history. Collapse rail on tablet, stack on mobile. Table scrolling remains local to table.
+Sticky horizontal navigation, spacious two-column opening scene, horizontal statistics band, four vertically separated full-width chapters: telemetry, investigation, evidence and history. Mobile stacks content with scrollable navigation and a locally scrollable data table.
 ## Elevation & Depth
-Hairline borders, subtle surface contrast, shadow reserved for overlays.
+Subtle borders, ambient opening illumination, restrained panel shadows. No excessive card nesting.
 ## Shapes
-10px panel corners, 7px controls, outline SVG icon family.
+18px chapter panels, 10px hero controls, outline SVG icon family. Existing smaller workbench controls retain their established styling.
 ## Components
-Chart selection is linked to evidence rows. Compact assistant tracks pointer locally; bell activates on saved investigation. Native selects retain OS keyboard behavior; search has clear button; local status feedback is explicit.
+Real telemetry selection remains linked to evidence rows. Scroll position updates navigation and progress. Viewport entry reveals chapters; the opening scene uses bounded parallax and SVG motion. Compact assistant tracks pointer locally; bell activates on saved investigation. Native selects retain OS keyboard behavior. Completing an investigation scrolls to the result. Motion pause and system reduced motion suppress decorative motion.
 ## Do's and Don'ts
-Respect reduced motion and focus. Distinguish preview from saved results, statistical scores from probabilities, recorded telemetry from live monitoring. Do not invent metrics or agent execution. No external assets or paid libraries.
+Content is visible by default without scroll enhancement. Respect reduced motion and focus. Distinguish illustrative graphics from recorded telemetry, preview from saved results, and statistical scores from probabilities. Do not invent metrics, agent execution or live infrastructure. No remote assets or paid libraries.
