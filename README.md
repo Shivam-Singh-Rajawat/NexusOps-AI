@@ -130,3 +130,7 @@ The GitHub Actions configuration is preserved in docs/github-actions-tests.yml a
 ### Motion-enhanced command center
 
 The responsive dashboard includes a pointer-reactive assistant, investigation-driven animated notification bell, evidence visualization, searchable history, JSON export, and accessible reduced-motion controls. See [frontend motion notes and browser QA](docs/frontend-motion.md).
+
+### Incident workbench
+
+The application now opens into a telemetry-first workbench with a real recorded metric chart, interactive cutoff timeline, sortable evidence table and a compact animated investigation summary. See [design system](DESIGN.md) and [workbench implementation and QA](docs/workbench-redesign.md).

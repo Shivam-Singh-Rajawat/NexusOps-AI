@@ -1,9 +1,9 @@
-﻿"""Loopback-only browser dashboard for real telemetry and durable investigations."""
+"""Loopback-only browser dashboard for real telemetry and durable investigations."""
 import argparse
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, parse_qs
 from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
 
@@ -38,6 +38,14 @@ def create_server(root,database,port=0):
                 self._send(204,b"","image/x-icon")
             elif path=="/api/cases":
                 self._json(200,store.cases())
+            elif path=="/api/telemetry":
+                try:
+                    ids=parse_qs(urlsplit(self.path).query).get("case_id",[])
+                    if len(ids)!=1:
+                        raise ValueError("Expected one case")
+                    self._json(200,store.preview(ids[0]))
+                except (ValueError,KeyError,TypeError):
+                    self._json(400,{"error":"Invalid telemetry case"})
             elif path=="/api/incidents":
                 self._json(200,history.recent())
             else:
@@ -80,5 +88,3 @@ def main():
 
 if __name__=="__main__":
     main()
-
-

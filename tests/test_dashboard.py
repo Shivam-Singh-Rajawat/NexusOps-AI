@@ -1,4 +1,4 @@
-﻿import json
+import json
 import tempfile
 import threading
 import unittest
@@ -31,6 +31,15 @@ class DashboardTests(unittest.TestCase):
                     self.assertEqual(r.status,204)
                 with urlopen(base+"/api/cases") as r:
                     self.assertEqual(json.load(r),["case-001"])
+                with urlopen(base+"/api/telemetry?case_id=case-001") as r:
+                    preview=json.load(r)
+                    self.assertEqual(preview["cutoff"],6)
+                    self.assertEqual(preview["series"][0]["metric"],"db_cpu")
+                    self.assertEqual(preview["series"][0]["points"][0],[0.0,10.0])
+                    self.assertEqual(preview["series"][0]["points"][-1],[11.0,90.0])
+                with self.assertRaises(HTTPError) as error:
+                    urlopen(base+"/api/telemetry?case_id=../labels")
+                self.assertEqual(error.exception.code,400)
                 def post(case):
                     return urlopen(Request(base+"/api/investigate",data=json.dumps({"case_id":case}).encode(),headers={"Content-Type":"application/json"}))
                 with post("case-001") as r:
@@ -46,5 +55,3 @@ class DashboardTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 worker.join()
-
-
