@@ -3,6 +3,7 @@ import argparse
 import json
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from urllib.parse import urlsplit
 from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
 
@@ -30,11 +31,14 @@ def create_server(root,database,port=0):
         def do_GET(self):
             if not self._local():
                 return
-            if self.path=="/":
+            path=urlsplit(self.path).path
+            if path in {"/","/index.html","/dashboard","/dashboard/"}:
                 self._send(200,html,"text/html; charset=utf-8")
-            elif self.path=="/api/cases":
+            elif path=="/favicon.ico":
+                self._send(204,b"","image/x-icon")
+            elif path=="/api/cases":
                 self._json(200,store.cases())
-            elif self.path=="/api/incidents":
+            elif path=="/api/incidents":
                 self._json(200,history.recent())
             else:
                 self._json(404,{"error":"Not found"})
@@ -76,4 +80,5 @@ def main():
 
 if __name__=="__main__":
     main()
+
 

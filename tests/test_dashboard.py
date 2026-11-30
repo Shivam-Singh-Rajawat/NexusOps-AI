@@ -21,6 +21,14 @@ class DashboardTests(unittest.TestCase):
             try:
                 with urlopen(base+"/") as r:
                     self.assertIn(b"NexusOps",r.read())
+                for path in ("/?source=chat","/index.html","/dashboard/","/dashboard"):
+                    try:
+                        with urlopen(base+path) as r:
+                            self.assertIn(b"NexusOps",r.read())
+                    except HTTPError as e:
+                        self.fail(f"{path} returned HTTP {e.code}")
+                with urlopen(base+"/favicon.ico") as r:
+                    self.assertEqual(r.status,204)
                 with urlopen(base+"/api/cases") as r:
                     self.assertEqual(json.load(r),["case-001"])
                 def post(case):
@@ -38,4 +46,5 @@ class DashboardTests(unittest.TestCase):
                 server.shutdown()
                 server.server_close()
                 worker.join()
+
 
