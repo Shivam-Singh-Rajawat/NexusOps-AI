@@ -126,3 +126,7 @@ The current implementation includes a persistent SQLite incident store, temporal
 The GitHub Actions configuration is preserved in docs/github-actions-tests.yml as a template, not an active workflow. The current GitHub authorization lacks workflow scope.
 
 
+
+### Motion-enhanced command center
+
+The responsive dashboard includes a pointer-reactive assistant, investigation-driven animated notification bell, evidence visualization, searchable history, JSON export, and accessible reduced-motion controls. See [frontend motion notes and browser QA](docs/frontend-motion.md).
