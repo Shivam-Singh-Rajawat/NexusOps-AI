@@ -40,5 +40,14 @@ await wait("document.querySelector('#status').textContent.includes('incorrect')"
 assert(await evaluate("document.querySelector('#sentinel-stage').classList.contains('failed')"));
 await evaluate("document.querySelector('#password').value='QA-test-only-password-123';document.querySelector('#login-form').requestSubmit()");
 await wait("document.querySelector('#connection')?.textContent==='Local connected'");
+await wait("document.querySelector('#sign-out')");
+await evaluate("document.querySelector('#sign-out').click()");
+await wait("document.querySelector('#sign-up-mode') && !document.querySelector('#submit').disabled");
+assert(await evaluate("document.querySelector('#google-login').disabled"));
+await evaluate("document.querySelector('#sign-up-mode').click()");
+assert.equal(await evaluate("document.querySelector('#password').autocomplete"),'new-password');
+await evaluate("document.querySelector('#email').value='new@example.test';document.querySelector('#password').value='QA-test-only-password-456';document.querySelector('#login-form').requestSubmit()");
+await wait("document.querySelector('#connection')?.textContent==='Local connected'");
+assert.equal(await evaluate("document.querySelector('#saved').textContent"),'0');
 assert.deepEqual(errors,[]);console.log('AUTH_BROWSER_QA_PASS');
 }finally{if(ws)ws.close();chrome.kill()}})().catch(e=>{console.error(e);process.exitCode=1});

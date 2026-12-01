@@ -1,0 +1,9 @@
+# Local account access and optional Google sign-in
+
+The local login screen supports sign in and sign up. Existing owner credentials and the original incident database remain unchanged. New password accounts and Google identities receive separate incident databases. They share the installation's configured telemetry dataset; use only a shareable dataset in a multi-account installation. Google accounts are keyed by verified subject, never merged with a local account by email alone. This is still a loopback-only application, not a public multi-tenant service.
+
+Google sign-in is disabled until configured. In https://console.cloud.google.com/auth/clients create a Web application OAuth client in your own Google Cloud project. Configure the consent screen and test users as necessary, with only openid and email scopes. Add authorized redirect URI http://127.0.0.1:8765/api/auth/google/callback (add http://localhost:8765/api/auth/google/callback only if using that host). Download the client JSON and save privately as runs/google-oauth.json. Alternatively set NEXUSOPS_GOOGLE_CONFIG to its absolute path. Restart the launcher. Do not upload OAuth credentials to GitHub or paste them in chat. No billing or paid API is necessary for basic Google sign-in; stop if billing is requested.
+
+The flow exchanges a code on the backend, uses PKCE, single-use state tied to a browser cookie, and verifies Google's signed ID token, issuer, audience, expiry, nonce and verified email. No Google access token is persisted. Live Google consent and token exchange are not verified until credentials are supplied. The static public demo remains anonymous and does not implement authentication.
+
+Tests: local account setup, duplicate signup, separate history, sign in, logout, cross-account review rejection, and Google state replay/browser binding with a mocked external exchange. No existing account password was reset.

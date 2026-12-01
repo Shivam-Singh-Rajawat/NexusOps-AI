@@ -9,8 +9,9 @@ from urllib.parse import urlsplit, parse_qs
 from .incident_store import IncidentStore
 from .tool_store import TelemetryStore
 from .auth import LocalAuth
+from .google_auth import GoogleAuth
 
-def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=None,verifier=None,router=None):
+def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=None,verifier=None,router=None,google=None):
     agent_lock=threading.Lock()
     auth=LocalAuth(auth_db) if auth_db is not None else None
     login_html=Path(__file__).with_name("login.html").read_bytes() if auth else b""
@@ -18,6 +19,36 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
     history=IncidentStore(database)
     html=Path(__file__).with_name("dashboard.html").read_bytes()
     class Handler(BaseHTTPRequestHandler):
+        def _history(self):
+            account=auth.identity(self.headers.get("Cookie")) if auth else "owner"
+            if account=="owner":return history
+            if account is None:raise ValueError("Sign in required")
+            return IncidentStore(Path(database).parent/(Path(database).stem+"-accounts")/(account+".sqlite"))
+        def _redirect(self,url,cookies=()):
+            self.send_response(303)
+            self.send_header("Location",url)
+            self.send_header("Cache-Control","no-store")
+            self.send_header("Referrer-Policy","no-referrer")
+            for cookie in cookies:self.send_header("Set-Cookie",cookie)
+            self.send_header("Content-Length","0")
+            self.end_headers()
+        def _google(self,path):
+            if not google:
+                self._json(503,{"error":"Google sign-in is not configured"});return
+            redirect="http://"+self.headers["Host"]+"/api/auth/google/callback"
+            try:
+                if path.endswith("/start"):
+                    url,browser=google.begin(redirect)
+                    self._redirect(url,["nexusops_oauth="+browser+"; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=300"]);return
+                params=parse_qs(urlsplit(self.path).query)
+                sub,email=google.finish(params["state"][0],auth.token(self.headers.get("Cookie"),"nexusops_oauth"),params["code"][0],redirect)
+                account=auth.google_account(sub,email)
+                auth.revoke(self.headers.get("Cookie"))
+                token=auth.issue(account)
+                self._redirect("/",["nexusops_session="+token+"; Path=/; HttpOnly; SameSite=Lax; Max-Age=28800","nexusops_oauth=; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=0"])
+            except Exception:
+                self._redirect("/login?google_error=1",["nexusops_oauth=; Path=/api/auth/google; HttpOnly; SameSite=Lax; Max-Age=0"])
+
         def _send(self,code,body,mime,cookie=None):
             self.send_response(code)
             self.send_header("Content-Type",mime)
@@ -60,14 +91,19 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 if path=="/api/auth/setup":
                     if not auth.setup(email,password):
                         self._json(409,{"error":"Workspace owner already exists"});return
+                    account="owner"
+                elif path=="/api/auth/signup":
+                    account=auth.signup(email,password)
+                    if account is None:
+                        self._json(409,{"error":"This email already has a local account. Sign in instead."});return
                 elif path=="/api/auth/login":
-                    code=auth.login(email,password)
+                    code,account=auth.authenticate(email,password)
                     if code!=200:
                         self._json(code,{"error":"Try again in a minute" if code==429 else "Email or password is incorrect"});return
                 else:
                     self._json(404,{"error":"Not found"});return
                 auth.revoke(self.headers.get("Cookie"))
-                token=auth.issue()
+                token=auth.issue(account)
                 self._json(200,{"ok":True},f"nexusops_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800")
             except (ValueError,TypeError):
                 self._json(400,{"error":"Invalid credentials or request. Use at least 12 password characters."})
@@ -81,10 +117,12 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 self._json(200,{"status":"ok"})
             elif path=="/favicon.ico":
                 self._send(204,b"","image/x-icon")
-            elif path=="/login":
+            elif path in {"/login","/signup"}:
                 self._send(200,login_html if auth and not self._signed_in() else html,"text/html; charset=utf-8")
+            elif path in {"/api/auth/google/start","/api/auth/google/callback"}:
+                self._google(path)
             elif path=="/api/auth/status":
-                self._json(200,{"enabled":auth is not None,"setup":bool(auth and not auth.owner()),"signed_in":self._signed_in()})
+                self._json(200,{"enabled":auth is not None,"setup":bool(auth and not auth.owner()),"signed_in":self._signed_in(),"google_enabled":google is not None})
             elif path.startswith("/api/") and not self._signed_in():
                 self._json(401,{"error":"Sign in required"})
             elif path=="/api/cases":
@@ -98,7 +136,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 except (ValueError,KeyError,TypeError):
                     self._json(400,{"error":"Invalid telemetry case"})
             elif path=="/api/incidents":
-                self._json(200,history.recent())
+                self._json(200,self._history().recent())
             else:
                 self._json(404,{"error":"Not found"})
         def do_POST(self):
@@ -120,6 +158,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 if self.headers.get_content_type()!="application/json" or not 0<n<=2048:
                     raise ValueError("Expected bounded JSON")
                 obj=json.loads(self.rfile.read(n))
+                history=self._history()
                 if self.path=="/api/incidents/review":
                     history.review(obj["incident_id"],obj["decision"],obj["note"])
                     self._json(200,{"ok":True});return
@@ -167,7 +206,7 @@ def main():
     router=json.loads(args.router.read_text(encoding="utf8"))["model"] if args.router else None
     from .temporal_graph import TemporalGraph
     topology=TemporalGraph(json.loads(args.topology.read_text(encoding="utf-8"))) if args.topology else None
-    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db,topology=topology,verifier=verifier,router=router) as server:
+    with create_server(args.root,args.db,args.port,auth_db=None if args.demo else args.auth_db,topology=topology,verifier=verifier,router=router,google=None if args.demo else GoogleAuth.load()) as server:
         print(f"NexusOps dashboard: http://127.0.0.1:{server.server_port}",flush=True)
         server.serve_forever()
 
