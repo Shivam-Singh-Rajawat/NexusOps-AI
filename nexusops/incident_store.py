@@ -34,7 +34,7 @@ class IncidentStore:
 
 
     def review(self,ident,decision,note):
-        if decision not in {"accepted","rejected"} or not isinstance(note,str) or not 1<=len(note.strip())<=2000:
+        if not isinstance(ident,str) or not isinstance(decision,str) or decision not in {"accepted","rejected"} or not isinstance(note,str) or not 1<=len(note.strip())<=2000:
             raise ValueError("Invalid explicit review")
         with closing(sqlite3.connect(self.path)) as db, db:
             if db.execute("SELECT id FROM incidents WHERE id=?",(ident,)).fetchone() is None:

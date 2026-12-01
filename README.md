@@ -170,3 +170,7 @@ Run `Start-NexusOps.cmd` on Windows x64 with Python 3.12 and the official Micros
 ## Public portfolio demo
 
 The browser-only public edition lives in `docs/`. It recalculates the statistical RCA baseline from three checksum-verified public RCAEval metric cases, preserves the dashboard interaction, and holds investigation history only for the current page session. The full private LLM/MCP/A2A edition remains available through `Start-NexusOps.cmd`. See [public edition and hosting instructions](docs/public-edition.md). GitHub Pages publishing must be enabled before a public URL is considered live.
+
+### Release audit and backup
+
+See [release audit](docs/release-audit.md) for the verified local deployment, fixes, public parity check, account-aware backup and remaining external configuration gates. Run `Start-NexusOps.cmd --backup` to back up local account and incident databases without starting services. Google OAuth credentials and public hosting activation are not included in the repository.

@@ -3,6 +3,7 @@ import argparse
 import json
 import threading
 import logging
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit, parse_qs
@@ -33,7 +34,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
             self.send_header("Content-Length","0")
             self.end_headers()
         def _google(self,path):
-            if not google:
+            if not auth or not google:
                 self._json(503,{"error":"Google sign-in is not configured"});return
             redirect="http://"+self.headers["Host"]+"/api/auth/google/callback"
             try:
@@ -135,8 +136,12 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                     self._json(200,store.preview(ids[0]))
                 except (ValueError,KeyError,TypeError):
                     self._json(400,{"error":"Invalid telemetry case"})
+                except OSError:
+                    self._json(503,{"error":"Telemetry file unavailable"})
             elif path=="/api/incidents":
-                self._json(200,self._history().recent())
+                try:self._json(200,self._history().recent())
+                except (OSError,sqlite3.Error):self._json(503,{"error":"Incident history unavailable"})
+                except ValueError:self._json(401,{"error":"Sign in required"})
             else:
                 self._json(404,{"error":"Not found"})
         def do_POST(self):
@@ -158,6 +163,7 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 if self.headers.get_content_type()!="application/json" or not 0<n<=2048:
                     raise ValueError("Expected bounded JSON")
                 obj=json.loads(self.rfile.read(n))
+                if not isinstance(obj,dict):raise ValueError("Expected JSON object")
                 history=self._history()
                 if self.path=="/api/incidents/review":
                     history.review(obj["incident_id"],obj["decision"],obj["note"])
@@ -183,6 +189,8 @@ def create_server(root,database,port=0,auth_db=None,agent_client=None,topology=N
                 self._json(200,history.get(ident))
             except (ValueError,TypeError,KeyError):
                 self._json(400,{"error":"Invalid case or request"})
+            except (OSError,sqlite3.Error):
+                self._json(503,{"error":"Local telemetry or incident storage unavailable"})
         def log_message(self,format,*args):
             pass
     return ThreadingHTTPServer(("127.0.0.1",port),Handler)

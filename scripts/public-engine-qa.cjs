@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
-const engine=require('../docs/public-engine.js'),refs=JSON.parse(fs.readFileSync('runs/public-reference.json'));
+const engine=require('../docs/public-engine.js'),refs=JSON.parse(fs.readFileSync(process.argv[2]||'runs/public-reference.json'));
 for(const [id,expected] of Object.entries(refs)){
  const data=JSON.parse(fs.readFileSync('docs/public-data/'+id+'.json'));
  const actual=engine.rank(data).slice(0,10);

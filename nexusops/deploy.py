@@ -6,6 +6,8 @@ import os
 from pathlib import Path
 import secrets
 import socket
+import sqlite3
+from contextlib import closing
 import subprocess
 import sys
 import tempfile
@@ -41,15 +43,24 @@ def runtime(models,prepare):
     if not (root/"llama-server.exe").is_file():
         if not prepare:raise RuntimeError("Missing runtime; launch with --prepare")
         download(models)
-    # Verify extracted executable and DLLs against the checksum-verified archive.
-    with zipfile.ZipFile(models/"llama-cpu.zip") as z:
-        for item in z.infolist():
-            if item.is_dir():continue
-            dest=(root/item.filename).resolve()
-            if not dest.is_relative_to(root.resolve()) or not dest.is_file():
-                raise RuntimeError("Runtime missing a verified archive member")
-            with z.open(item) as f:expected=hashlib.file_digest(f,"sha256").hexdigest()
-            if digest(dest)!=expected:raise RuntimeError("Runtime member checksum mismatch: "+item.filename)
+    def verify_runtime():
+        with zipfile.ZipFile(models/"llama-cpu.zip") as z:
+            for item in z.infolist():
+                if item.is_dir():continue
+                dest=(root/item.filename).resolve()
+                if not dest.is_relative_to(root.resolve()):
+                    raise ValueError("Unsafe runtime archive member")
+                if not dest.is_file():
+                    raise RuntimeError("Runtime missing a verified archive member")
+                with z.open(item) as f:expected=hashlib.file_digest(f,"sha256").hexdigest()
+                if digest(dest)!=expected:raise RuntimeError("Runtime member checksum mismatch: "+item.filename)
+    try:
+        verify_runtime()
+    except RuntimeError:
+        if not prepare:raise
+        print("Repairing extracted runtime from verified archive",flush=True)
+        download(models)
+        verify_runtime()
     exe=root/"llama-server.exe"
     check=subprocess.run([str(exe),"--version"],cwd=root,capture_output=True,timeout=30)
     if check.returncode:raise RuntimeError("llama.cpp runtime unavailable; install the official Visual C++ x64 Redistributable")
@@ -116,13 +127,37 @@ def smoke(a,key):
     denied(lambda:request(a.port,"/api/cases",opener=browser),{401})
     print("DEPLOY_SMOKE_OK",json.dumps({"case":cases[0],"route":findings["route"],"diagnosis_status":findings["diagnosis"]["status"],"transport":"a2a","auth":"verified","model_keys":"verified","persistence":"verified"}),flush=True)
 
+def backup_state(state):
+    """Snapshot only the account and incident SQLite databases, not secrets."""
+    state=Path(state).resolve()
+    sources=[state/"auth.sqlite",state/"incidents.sqlite"]
+    sources.extend(sorted((state/"incidents-accounts").glob("*.sqlite")))
+    sources=[p for p in sources if p.is_file()]
+    if not sources:raise ValueError("No local account or incident databases found")
+    if any(p.is_symlink() or not p.resolve().is_relative_to(state) for p in sources):
+        raise ValueError("Database outside backup scope")
+    parent=state/"backups";parent.mkdir(parents=True,exist_ok=True)
+    # Publish the backup only after each database passed integrity verification.
+    with tempfile.TemporaryDirectory(prefix="staging-",dir=parent) as tmp:
+        staging=Path(tmp)/"snapshot";staging.mkdir()
+        for source in sources:
+            dest=staging/source.relative_to(state);dest.parent.mkdir(parents=True,exist_ok=True)
+            with closing(sqlite3.connect(source.as_uri()+"?mode=ro",uri=True)) as src, closing(sqlite3.connect(dest)) as dst:
+                src.backup(dst)
+                if dst.execute("PRAGMA integrity_check").fetchone()[0]!="ok":raise RuntimeError("Database backup integrity check failed")
+        out=parent/(time.strftime("%Y%m%d-%H%M%S")+"-"+secrets.token_hex(4))
+        staging.rename(out)
+    return out
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--port",type=int,default=8765);p.add_argument("--chat-port",type=int,default=8766);p.add_argument("--embed-port",type=int,default=8767);p.add_argument("--verifier-port",type=int,default=8771)
     p.add_argument("--root",type=Path,default=Path("data/dev/blind"));p.add_argument("--models",type=Path,default=Path("models"));p.add_argument("--state",type=Path,default=Path("runs"))
-    p.add_argument("--prepare",action="store_true");p.add_argument("--smoke",action="store_true")
+    p.add_argument("--prepare",action="store_true");p.add_argument("--smoke",action="store_true");p.add_argument("--backup",action="store_true",help="Back up local account and incident DBs and exit")
     a=p.parse_args()
     a.root=a.root.resolve();a.models=a.models.resolve();a.state=a.state.resolve()
+    if a.backup:
+        print("BACKUP_VERIFIED",backup_state(a.state),flush=True);return
     assert_ports([a.port,a.chat_port,a.embed_port,a.verifier_port])
     if not (a.root/"manifest.json").is_file():
         if not a.prepare or a.root!=Path("data/dev/blind").resolve():raise RuntimeError("Missing dataset manifest; prepare the default dataset or provide --root")
